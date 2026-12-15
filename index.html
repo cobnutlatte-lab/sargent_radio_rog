@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>감청 기록 편집기</title>
+<meta name="claude:search" content="무전 감청 기록을 메신저 대화처럼 보여 주는 페이지를 만드는 편집기. 왼쪽에서 화자, 시각, 대사를 고치면 오른쪽에 말풍선이 바로 보이고, 괄호 안 글자는 무전 잡음처럼 깜빡입니다. 완성본을 HTML 파일 하나로 내려받아 깃허브 페이지에 올릴 수 있습니다. 어두운 바탕, 빨간 도장, 회색 실루엣 말풍선.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Atkinson+Hyperlegible+Mono:wght@400;700&amp;display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--panel:#161616;--line:#3a3a3a;--ink:#f2f2ee;--dim:#b4b4ad;--red:#b3191c;--red-hi:#ff3b2f;
+  --font:"Atkinson Hyperlegible Next","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono","Pretendard Variable",Pretendard,ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button,input,textarea,select{font:inherit;color:inherit}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1rem;padding:1.25rem clamp(1rem,3vw,2rem);border-bottom:2px solid var(--line)}
+.top h1{margin:0;font-family:"Pretendard Variable",Pretendard,var(--font);font-size:clamp(1.6rem,4vw,2.2rem);font-weight:900;line-height:1.1}
+.top p{margin:.35rem 0 0;color:var(--dim);max-width:44rem}
+.tools{display:flex;flex-wrap:wrap;gap:.5rem}
+.btn{min-height:44px;padding:.45rem 1rem;background:transparent;border:2px solid var(--ink);border-radius:0;font-weight:700;cursor:pointer;transition:background-color .15s,color .15s}
+.btn:hover{background:var(--ink);color:#000}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn.main:hover{background:#fff;color:var(--red);border-color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:disabled:hover{background:transparent;color:inherit}
+.say{position:fixed;left:clamp(.75rem,3vw,2rem);bottom:clamp(.75rem,3vw,1.5rem);z-index:20;display:flex;align-items:center;gap:.75rem;max-width:min(34rem,calc(100vw - 1.5rem));padding:.55rem .6rem .55rem 1rem;background:var(--ink);color:#000;border:2px solid #000;box-shadow:0 0 0 2px var(--ink);font-weight:700;translate:0 0;opacity:1;transition:opacity .2s,translate .2s}
+.say.off{opacity:0;translate:0 .75rem;pointer-events:none}
+.say p{margin:0}
+.say .btn{flex:none;min-height:40px;padding:.25rem .8rem;border-color:#000;color:#000}
+.say .btn:hover{background:#000;color:var(--ink)}
+.say .btn[hidden]{display:none}
+body{padding-bottom:5.5rem}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,3vw,2rem);padding:0 clamp(1rem,3vw,2rem) 3rem}
+@media(max-width:980px){.ed{grid-template-columns:minmax(0,1fr)}}
+fieldset{margin:0 0 1.75rem;padding:.9rem 0 0;border:0;border-top:2px solid var(--line)}
+legend{float:left;width:100%;margin:0 0 .75rem;padding:0;font-weight:800;font-size:1.05rem}
+legend + *{clear:both}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem 1rem}
+@media(max-width:560px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label{display:grid;gap:.25rem;font-weight:700;font-size:.95rem}
+label small{font-weight:400;color:var(--dim)}
+input[type=text],input[type=number],textarea,select{width:100%;min-height:44px;padding:.5rem .65rem;background:#0b0b0c;border:2px solid #5a5a5a;border-radius:0;font-size:16px}
+input:focus,textarea:focus,select:focus{border-color:var(--ink)}
+textarea{resize:vertical;min-height:4.2rem;line-height:1.5}
+.check{display:flex;align-items:center;gap:.6rem;min-height:44px;font-weight:700}
+.check input{width:1.3rem;height:1.3rem;accent-color:var(--red)}
+.modes{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem}
+.help{margin:.25rem 0 0;color:var(--dim);font-size:.92rem}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+.ln{display:grid;grid-template-columns:9.5rem 7.5rem minmax(0,1fr);gap:.5rem .6rem;padding:.75rem;border:2px solid var(--line);border-left-width:8px;background:#0f0f10}
+.ln[data-who=l]{border-left-color:#8d8d86}
+.ln[data-who=r]{border-left-color:var(--ink);border-left-style:double}
+.ln[data-who=c]{border-left-style:dashed}
+.ln .txt{grid-column:1/-1}
+.ln .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.4rem}
+.ln .acts .btn{min-height:40px;padding:.3rem .75rem;font-size:.92rem;border-width:1px}
+.ln .num{font-family:var(--mono);color:var(--dim);font-size:.85rem;align-self:center}
+@media(max-width:560px){.ln{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.add{margin-top:.75rem;width:100%}
+.tabs{display:none}
+@media(max-width:980px){
+  .tabs{position:sticky;top:0;z-index:15;display:grid;grid-template-columns:1fr 1fr;margin:0 0 1rem;padding:.5rem clamp(1rem,3vw,2rem);background:var(--bg);border-bottom:2px solid var(--line)}
+  .tabs [role=tab]{min-height:48px;background:transparent;border:2px solid var(--ink);font-weight:700;cursor:pointer}
+  .tabs [role=tab] + [role=tab]{border-left:0}
+  .tabs [role=tab][aria-selected=true]{background:var(--ink);color:#000;text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:2px}
+  .ed[data-tab=edit] .view,.ed[data-tab=view] #form{display:none}
+}
+.view{position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto;border:2px solid var(--line);background:var(--bg);padding:clamp(1rem,3vw,2rem) clamp(.75rem,2.5vw,1.5rem) 2rem}
+@media(max-width:980px){.view{position:static;max-height:none}}
+.viewbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;margin:-.25rem 0 1.25rem;padding-bottom:.75rem;border-bottom:1px dashed var(--line)}
+.viewbar strong{font-size:1rem}
+.viewhelp{margin:-.5rem 0 1.25rem}
+#log .rl-msg{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .15s}
+#log .rl-msg:hover .rl-bub,#log .rl-msg:hover .rl-sys{outline:1px dashed var(--dim);outline-offset:3px}
+#log.rl-play:not(.rl-done) .rl-msg{cursor:default}
+#log.rl-play:not(.rl-done) .rl-msg:hover .rl-bub{outline:none}
+#log.rl-sorting,#log.rl-sorting .rl-msg{cursor:grabbing}
+#log .rl-drag{position:relative;z-index:2;scale:1.03}
+#log .rl-drag .rl-bub,#log .rl-drag .rl-sys,#log .rl-drag:hover .rl-bub{outline:3px dashed var(--ink);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){#log .rl-msg{transition:none}#log .rl-drag{scale:1}}
+.viewbar .tools .btn{min-height:40px;padding:.3rem .8rem;font-size:.92rem}
+.copybox{display:none;margin:0 clamp(1rem,3vw,2rem) 1rem}
+.copybox.on{display:block}
+.copybox textarea{min-height:10rem;font-family:var(--mono);font-size:.85rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style id="log-css"></style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>감청 기록 편집기</h1>
+    <p>왼쪽에서 고치면 오른쪽에 바로 보입니다. 괄호 안 글자는 무전 잡음으로 깜빡이다 흐려집니다. 다 되면 완성본을 내려받아 사이트에 올리세요.</p>
+  </div>
+  <div class="tools">
+    <button type="button" class="btn" id="undo">되돌리기</button>
+    <button type="button" class="btn" id="redo">다시 하기</button>
+    <button type="button" class="btn" id="open">파일 불러오기</button>
+    <input type="file" id="file" accept=".html,.htm,.json" hidden>
+    <button type="button" class="btn" id="copy">HTML 복사</button>
+    <button type="button" class="btn main" id="save">완성본 내려받기</button>
+  </div>
+</header>
+<div class="say off" id="saybox"><p id="say" role="status" aria-live="polite"></p><button type="button" class="btn" id="sayundo" hidden>되돌리기</button></div>
+<div class="copybox" id="copybox">
+  <label for="copytext">완성본 HTML <small>복사가 막힌 화면이에요. 아래 글을 전부 선택해 복사한 뒤, 메모장에 붙여 넣고 .html로 저장하세요.</small></label>
+  <textarea id="copytext" readonly></textarea>
+</div>
+<div class="tabs" role="tablist" aria-label="화면 고르기">
+  <button type="button" role="tab" id="tab-edit" aria-controls="form" aria-selected="true">편집</button>
+  <button type="button" role="tab" id="tab-view" aria-controls="view" aria-selected="false" tabindex="-1">미리보기</button>
+</div>
+<main class="ed" id="ed" data-tab="edit">
+  <form id="form" autocomplete="off">
+    <fieldset>
+      <legend>기록 정보</legend>
+      <div class="grid2">
+        <label>제목<input type="text" id="f-title" data-k="title"></label>
+        <label>수신 일시 <small>오른쪽 위 도장</small><input type="text" id="f-stamp" data-k="stamp"></label>
+        <label style="grid-column:1/-1">설명 <small>제목 아래 한 줄, 비워도 됩니다</small><input type="text" id="f-note" data-k="note"></label>
+        <label>끝 문구<input type="text" id="f-end" data-k="end"></label>
+        <label>파일 이름<input type="text" id="f-file" data-k="file"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>화자</legend>
+      <div class="grid2">
+        <label>왼쪽 화자<input type="text" id="f-left" data-k="left"></label>
+        <label>오른쪽 화자<input type="text" id="f-right" data-k="right"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="f-names" data-k="names">말풍선 위에 이름 보이기</label>
+      <button type="button" class="btn" id="swap">왼쪽·오른쪽 바꾸기</button>
+    </fieldset>
+    <fieldset>
+      <legend>나타나는 방식</legend>
+      <div class="modes">
+        <label class="check"><input type="radio" name="mode" value="scroll" data-k="mode">스크롤할 때 하나씩</label>
+        <label class="check"><input type="radio" name="mode" value="timer" data-k="mode">저절로 하나씩</label>
+      </div>
+      <div class="grid2">
+        <label>말풍선 사이 간격 <small>초, 저절로 모드</small><input type="number" id="f-gap" data-k="gap" min="0.3" max="10" step="0.1"></label>
+        <label>수신 표시 시간 <small>초, 말풍선이 뜨기 전</small><input type="number" id="f-recv" data-k="recv" min="0" max="5" step="0.1"></label>
+      </div>
+      <p class="help">기기에서 움직임 줄이기를 켠 사람에게는 처음부터 전부 보입니다. 완성본에는 '전부 보기' 버튼도 들어갑니다.</p>
+    </fieldset>
+    <fieldset>
+      <legend>대화</legend>
+      <p class="help">괄호 ( ) 안에 쓴 글자가 잡음이 됩니다. '잡음 넣기' 버튼은 커서 자리에 (치칙…)을 넣습니다. 가운데 줄은 화자 없이 가운데에 뜨는 알림입니다.</p>
+      <ol class="lines" id="lines"></ol>
+      <button type="button" class="btn add" id="add">줄 추가</button>
+    </fieldset>
+    <button type="button" class="btn" id="reset">예시로 되돌리기</button>
+  </form>
+  <section class="view" id="view" aria-labelledby="view-title">
+    <div class="viewbar">
+      <strong id="view-title">미리보기</strong>
+      <div class="tools">
+        <button type="button" class="btn" id="play">재생해 보기</button>
+        <button type="button" class="btn" id="all">전부 보기</button>
+      </div>
+    </div>
+    <p class="help viewhelp" id="viewhelp">말풍선을 끌어서 순서를 바꿀 수 있어요. 휴대폰에서는 꾹 누른 뒤 끌면 됩니다. 누르기만 하면 그 줄의 편집 칸으로 갑니다. 편집 칸의 '위로', '아래로' 버튼으로도 옮길 수 있어요.</p>
+    <div id="log"></div>
+  </section>
+</main>
+<script>
+{
+const LOG_CSS = `
+.rl{--rb:#2a2a2d;--rink:#f2f2ee;--rdim:#a3a39c;--rred:#ff3b2f;max-width:44rem;margin:0 auto;color:var(--rink);font-family:"Atkinson Hyperlegible Next","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.rl-head{display:grid;gap:.5rem;margin-bottom:1.75rem;padding-bottom:1.25rem;border-bottom:2px solid #3a3a3a}
+.rl-stamp{justify-self:end;margin:0;padding:.3rem .8rem;border:4px double var(--rred);color:var(--rred);font-family:"Atkinson Hyperlegible Mono","Pretendard Variable",Pretendard,monospace;font-weight:700;font-size:.95rem;rotate:-3deg}
+.rl-title{margin:0;font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:clamp(1.8rem,5vw,2.6rem);font-weight:900;line-height:1.1}
+.rl-note{margin:0;color:var(--rdim)}
+.rl-list{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.rl-msg{display:grid;grid-template-columns:2.6rem minmax(0,1fr);grid-template-areas:"av body";column-gap:.7rem;align-items:end}
+.rl-r{grid-template-columns:minmax(0,1fr) 2.6rem;grid-template-areas:"body av"}
+.rl-av{grid-area:av;width:2.6rem;height:2.6rem}
+.rl-av svg{display:block;width:100%;height:100%}
+.rl-body{grid-area:body;position:relative;display:grid;gap:.25rem;justify-items:start}
+.rl-r .rl-body{justify-items:end}
+.rl-name{margin:.7rem 0 0;font-size:.88rem;font-weight:700;color:var(--rdim)}
+.rl-row{display:flex;align-items:flex-end;gap:.5rem;max-width:min(30rem,100%)}
+.rl-r .rl-row{flex-direction:row-reverse}
+.rl-bub{margin:0;padding:.6rem .95rem;background:var(--rb);border:1px solid #4a4a4e;border-radius:1.1rem 1.1rem 1.1rem .3rem;font-size:1.05rem;line-height:1.55;white-space:pre-wrap}
+.rl-r .rl-bub{background:#ecece6;border-color:#ecece6;color:#111;border-radius:1.1rem 1.1rem .3rem 1.1rem}
+.rl-time{flex:none;font-family:"Atkinson Hyperlegible Mono","Pretendard Variable",Pretendard,monospace;font-size:.8rem;color:var(--rdim);white-space:nowrap}
+.st{display:inline-block;color:var(--rdim)}
+.rl-r .st{color:#5b5b56}
+.rl-c{grid-template-columns:minmax(0,1fr);grid-template-areas:"body"}
+.rl-c .rl-body{justify-items:center}
+.rl-sys{margin:.8rem 0;padding:.2rem .9rem;border:1px dashed #6a6a6a;color:var(--rdim);font-size:.9rem;text-align:center}
+.rl-end{display:flex;align-items:center;gap:1rem;margin:2.25rem 0 0;color:var(--rred);font-family:"Atkinson Hyperlegible Mono","Pretendard Variable",Pretendard,monospace;font-weight:700}
+.rl-end::before,.rl-end::after{content:"";flex:1;border-top:2px solid currentColor}
+.rl-sig{position:absolute;left:0;bottom:0;display:none;align-items:flex-end;gap:4px;height:1.6rem;padding:.4rem .8rem;border:1px dashed #6a6a6a;border-radius:1rem}
+.rl-r .rl-sig{left:auto;right:0}
+.rl-sig i{display:block;width:4px;height:100%;background:var(--rdim);transform:scaleY(.3);transform-origin:50% 100%;animation:rl-bar .5s ease-in-out infinite alternate}
+.rl-sig i:nth-child(2){animation-delay:-.2s}.rl-sig i:nth-child(3){animation-delay:-.35s}.rl-sig i:nth-child(4){animation-delay:-.1s}
+.rl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rl-play .rl-msg,.rl-play .rl-end{opacity:0;translate:0 .6rem}
+.rl-play .rl-recv,.rl-play .rl-on{opacity:1;translate:0 0;transition:opacity .3s,translate .45s cubic-bezier(.2,.7,.2,1)}
+.rl-recv .rl-row{visibility:hidden}
+.rl-recv .rl-sig{display:flex}
+.rl-play .rl-on .st{animation:rl-st 1s linear both}
+@keyframes rl-bar{to{transform:scaleY(1)}}
+@keyframes rl-st{0%{opacity:1;color:var(--rink)}10%{opacity:.15;translate:2px 0}22%{opacity:1;translate:-2px 0}34%{opacity:.25;translate:1px 0}48%{opacity:1;translate:0 0}62%{opacity:.4}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.rl-play .rl-msg,.rl-play .rl-end{opacity:1;translate:0 0}.rl *{animation:none!important;transition:none!important}}
+`;
+
+const PAGE_CSS = `
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0b0c;color:#f2f2ee;font:17px/1.6 "Atkinson Hyperlegible Next","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:46rem;margin:0 auto;padding:clamp(1.5rem,6vw,4rem) 1rem 7rem}
+.skip{position:fixed;right:1rem;bottom:1rem;min-height:44px;padding:.45rem 1.1rem;background:#0b0b0c;color:#f2f2ee;border:2px solid #f2f2ee;font:inherit;font-weight:700;cursor:pointer}
+.skip:hover{background:#f2f2ee;color:#000}
+.skip[hidden]{display:none}
+:focus-visible{outline:3px solid #f2f2ee;outline-offset:2px}
+`;
+
+function mountLog(root, D, o) {
+  o = o || {};
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const AV = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#3a3a3d"/><circle cx="20" cy="15.5" r="7" fill="#85857f"/><path d="M7 35c2.6-7.6 8-10.8 13-10.8s10.4 3.2 13 10.8" fill="#85857f"/></svg>';
+  if (root._rlStop) root._rlStop();
+  root.textContent = '';
+  root.className = 'rl';
+  const head = el('header', 'rl-head');
+  if (D.stamp) head.append(el('p', 'rl-stamp', D.stamp));
+  head.append(el('h1', 'rl-title', D.title || '감청 기록'));
+  if (D.note) head.append(el('p', 'rl-note', D.note));
+  root.append(head);
+  const list = el('ol', 'rl-list');
+  const names = { l: D.left || '', r: D.right || '' };
+  const items = [];
+  let prev = null;
+  (D.lines || []).forEach((L) => {
+    const who = L.who === 'r' || L.who === 'c' ? L.who : 'l';
+    const li = el('li', 'rl-msg rl-' + who);
+    const body = el('div', 'rl-body');
+    if (who === 'c') {
+      body.append(el('p', 'rl-sys', L.text || ''));
+    } else {
+      const first = prev !== who;
+      const av = el('div', 'rl-av');
+      if (first) av.innerHTML = AV;
+      li.append(av);
+      const nm = el('p', first && D.names ? 'rl-name' : 'rl-sr', names[who]);
+      if (names[who]) body.append(nm);
+      const row = el('div', 'rl-row');
+      const bub = el('p', 'rl-bub');
+      String(L.text || '').split(/(\([^)]*\)|（[^）]*）)/).forEach((part, i) => {
+        if (!part) return;
+        if (i % 2) { const s = el('span', 'st', part); s.title = '잡음'; bub.append(s); }
+        else bub.append(document.createTextNode(part));
+      });
+      row.append(bub);
+      if (L.time) row.append(el('span', 'rl-time', L.time));
+      body.append(row);
+      const sig = el('span', 'rl-sig');
+      sig.setAttribute('aria-hidden', 'true');
+      sig.innerHTML = '<i></i><i></i><i></i><i></i>';
+      body.append(sig);
+    }
+    li.append(body);
+    list.append(li);
+    items.push(li);
+    prev = who;
+  });
+  root.append(list);
+  if (D.end) { const end = el('p', 'rl-end', D.end); root.append(end); items.push(end); }
+
+  const still = !o.play || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const ctl = { done: false, onDone: null, skip() { finish(); } };
+  let stopped = false, next = 0, target = -1, running = false, io = null, timer = null;
+  const wait = (ms) => new Promise((res) => { timer = setTimeout(res, ms); });
+  function finish() {
+    stopped = true; clearTimeout(timer); if (io) io.disconnect();
+    items.forEach((it) => { it.classList.remove('rl-recv'); it.classList.add('rl-on'); });
+    if (!ctl.done) { ctl.done = true; if (ctl.onDone) ctl.onDone(); }
+  }
+  root._rlStop = () => { stopped = true; clearTimeout(timer); if (io) io.disconnect(); };
+  if (still) { finish(); return ctl; }
+  root.classList.add('rl-play');
+  const recv = Math.max(0, Number(D.recv) || 0) * 1000;
+  const gap = D.mode === 'timer' ? Math.max(.3, Number(D.gap) || 1.2) * 1000 : 260;
+  async function run() {
+    if (running) return; running = true;
+    while (!stopped && next <= target && next < items.length) {
+      const it = items[next];
+      if (it.classList.contains('rl-msg') && !it.classList.contains('rl-c') && recv) {
+        it.classList.add('rl-recv'); await wait(recv); if (stopped) break;
+        it.classList.remove('rl-recv');
+      }
+      it.classList.add('rl-on');
+      next++;
+      if (next < items.length) await wait(gap);
+    }
+    running = false;
+    if (!stopped && next >= items.length) finish();
+  }
+  if ('IntersectionObserver' in window) {
+    if (D.mode === 'timer') {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); target = items.length - 1; run(); } });
+      io.observe(list);
+    } else {
+      io = new IntersectionObserver((es) => {
+        es.forEach((e) => { if (e.isIntersecting) { const i = items.indexOf(e.target); if (i > target) target = i; io.unobserve(e.target); } });
+        run();
+      }, { rootMargin: '0px 0px -12% 0px' });
+      items.forEach((it) => io.observe(it));
+    }
+  } else { target = items.length - 1; run(); }
+  return ctl;
+}
+
+const SAMPLE = {
+  title: '감청 기록',
+  stamp: '2026년 10월 19일 18시 23분',
+  note: '판독되지 않은 구간은 괄호로 남김.',
+  left: 'P', right: '이사', names: true,
+  mode: 'scroll', gap: 1.4, recv: 0.6,
+  end: '통신 끊김',
+  file: '감청기록',
+  lines: [
+    { who: 'l', time: '오후 7:23', text: '(치칙… 칫… 칯…)' },
+    { who: 'l', time: '오후 7:26', text: '(틋… 치지직…)' },
+    { who: 'l', time: '오후 7:29', text: '(칙…)…이까!(직…)' },
+    { who: 'l', time: '오후 7:33', text: '(틋…….) …야! (치칙…)' },
+    { who: 'l', time: '오후 7:36', text: '(치칙…)' },
+    { who: 'l', time: '오후 7:39', text: '(칫…) …도 조심하라고 알겠…!!(치직…!)' },
+    { who: 'l', time: '오후 7:41', text: '무전 무시하…! (틋… 치직…!)' }
+  ]
+};
+const KEY = 'sargent-radio-log-draft-v1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+$('log-css').textContent = LOG_CSS;
+
+function clean(d) {
+  const s = clone(SAMPLE);
+  if (!d || typeof d !== 'object') return s;
+  ['title', 'stamp', 'note', 'left', 'right', 'end', 'file'].forEach((k) => { if (typeof d[k] === 'string') s[k] = d[k]; });
+  if (typeof d.names === 'boolean') s.names = d.names;
+  if (d.mode === 'timer' || d.mode === 'scroll') s.mode = d.mode;
+  if (isFinite(d.gap)) s.gap = Number(d.gap);
+  if (isFinite(d.recv)) s.recv = Number(d.recv);
+  if (Array.isArray(d.lines)) s.lines = d.lines.filter((l) => l && typeof l === 'object').map((l) => ({ who: ['l', 'r', 'c'].includes(l.who) ? l.who : 'l', time: String(l.time || ''), text: String(l.text || '') }));
+  return s;
+}
+
+let S;
+try { S = clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = clone(SAMPLE); }
+let past = [], future = [], lastSnap = JSON.stringify(S), ctl = null;
+
+let sayT = 0;
+function say(t, canUndo) {
+  const box = $('saybox');
+  $('say').textContent = t;
+  $('sayundo').hidden = !canUndo;
+  box.classList.toggle('off', !t);
+  clearTimeout(sayT);
+  const hide = () => { if (box.matches(':hover') || box.contains(document.activeElement)) { sayT = setTimeout(hide, 2000); return; } box.classList.add('off'); $('sayundo').hidden = true; };
+  if (t) sayT = setTimeout(hide, canUndo ? 8000 : 5000);
+}
+function store() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function commit() {
+  const now = JSON.stringify(S);
+  if (now === lastSnap) return;
+  past.push(lastSnap); if (past.length > 200) past.shift();
+  future = []; lastSnap = now; store(); tools();
+}
+function tools() { $('undo').disabled = !past.length; $('redo').disabled = !future.length; }
+function preview(play) {
+  if (drag) endDrag(null, true);
+  ctl = mountLog($('log'), S, { play: !!play });
+  $('log').querySelectorAll('.rl-msg').forEach((li, i) => { li.dataset.i = i; });
+  $('log').classList.toggle('rl-done', !!ctl.done);
+  ctl.onDone = () => { $('log').classList.add('rl-done'); };
+}
+
+// 미리보기에서 말풍선 끌어 순서 바꾸기 (마우스: 바로 끌기, 터치: 꾹 누른 뒤 끌기)
+let drag = null;
+function scroller() {
+  const v = document.querySelector('.view');
+  return v && v.scrollHeight > v.clientHeight + 2 && getComputedStyle(v).overflowY !== 'visible' ? v : null;
+}
+function placeAt(y) {
+  const li = drag.li;
+  for (let k = 0; k < 200; k++) {
+    const p = li.previousElementSibling;
+    if (!p) break;
+    const r = p.getBoundingClientRect();
+    if (y < r.top + r.height / 2) p.before(li); else break;
+  }
+  for (let k = 0; k < 200; k++) {
+    const n = li.nextElementSibling;
+    if (!n) break;
+    const r = n.getBoundingClientRect();
+    if (y > r.top + r.height / 2) n.after(li); else break;
+  }
+}
+function autoScroll(y) {
+  const v = scroller();
+  const box = v ? v.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+  drag.sp = y < box.top + 56 ? -10 : y > box.bottom - 56 ? 10 : 0;
+  if (drag.sp && !drag.raf) {
+    const tick = () => {
+      if (!drag || !drag.sp) { if (drag) drag.raf = 0; return; }
+      (v || window).scrollBy(0, drag.sp); placeAt(drag.lastY);
+      drag.raf = requestAnimationFrame(tick);
+    };
+    drag.raf = requestAnimationFrame(tick);
+  }
+}
+function startDrag() {
+  if (!drag || drag.on) return;
+  drag.on = true;
+  drag.li.classList.add('rl-drag');
+  $('log').classList.add('rl-sorting');
+  try { $('log').setPointerCapture(drag.id); } catch (er) {}
+  if (drag.touch && navigator.vibrate) navigator.vibrate(12);
+  say((drag.from + 1) + '번째 줄을 옮기는 중이에요. 놓을 자리에서 손을 떼세요.');
+}
+function jumpTo(i) {
+  setTab('edit');
+  const ta = document.querySelector(`.ln[data-i="${i}"] textarea`);
+  if (!ta) return;
+  ta.scrollIntoView({ block: 'center', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  ta.focus({ preventScroll: true });
+}
+function endDrag(e, cancel) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const d = drag; drag = null;
+  clearTimeout(d.timer); if (d.raf) cancelAnimationFrame(d.raf);
+  try { $('log').releasePointerCapture(d.id); } catch (er) {}
+  $('log').classList.remove('rl-sorting'); d.li.classList.remove('rl-drag');
+  if (!d.on) { if (!cancel && e && e.type === 'pointerup') jumpTo(d.from); return; }
+  const order = [...$('log').querySelectorAll('.rl-msg')].map((li) => Number(li.dataset.i));
+  const to = order.indexOf(d.from);
+  if (cancel || to === d.from || order.length !== S.lines.length) { preview(false); if (cancel) say('옮기기를 취소했어요.'); return; }
+  S.lines = order.map((i) => S.lines[i]);
+  commit(); drawLines(); preview(false);
+  say((d.from + 1) + '번째 줄을 ' + (to + 1) + '번째로 옮겼어요.', true);
+}
+$('log').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || drag) return;
+  const li = e.target.closest('.rl-msg');
+  if (!li || li.dataset.i == null) return;
+  if ($('log').classList.contains('rl-play') && !$('log').classList.contains('rl-done')) return;
+  drag = { li, id: e.pointerId, x: e.clientX, y: e.clientY, lastY: e.clientY, from: Number(li.dataset.i), on: false, touch: e.pointerType !== 'mouse', timer: 0, raf: 0, sp: 0 };
+  if (drag.touch) drag.timer = setTimeout(startDrag, 380);
+  else e.preventDefault();
+});
+window.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dist = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+  if (!drag.on) {
+    if (drag.touch) { if (dist > 10) { clearTimeout(drag.timer); drag = null; } return; }
+    if (dist < 6) return;
+    startDrag();
+  }
+  e.preventDefault();
+  drag.lastY = e.clientY;
+  placeAt(e.clientY);
+  autoScroll(e.clientY);
+});
+window.addEventListener('pointerup', (e) => endDrag(e, false));
+window.addEventListener('pointercancel', (e) => endDrag(e, true));
+$('log').addEventListener('touchmove', (e) => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
+$('log').addEventListener('contextmenu', (e) => { if (drag) e.preventDefault(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag && drag.on) endDrag({ pointerId: drag.id, type: 'cancel' }, true); });
+
+function fillFields() {
+  ['title', 'stamp', 'note', 'end', 'file', 'left', 'right'].forEach((k) => { $('f-' + k).value = S[k]; });
+  $('f-names').checked = S.names;
+  $('f-gap').value = S.gap; $('f-recv').value = S.recv;
+  document.querySelectorAll('input[name=mode]').forEach((r) => { r.checked = r.value === S.mode; });
+}
+function whoLabel(w) { return w === 'r' ? '오른쪽 · ' + (S.right || '이름 없음') : w === 'c' ? '가운데 알림' : '왼쪽 · ' + (S.left || '이름 없음'); }
+function drawLines() {
+  $('lines').innerHTML = S.lines.map((l, i) => `
+    <li class="ln" data-i="${i}" data-who="${l.who}">
+      <label>화자<select data-f="who">${['l', 'r', 'c'].map((w) => `<option value="${w}"${w === l.who ? ' selected' : ''}>${esc(whoLabel(w))}</option>`).join('')}</select></label>
+      <label>시각<input type="text" data-f="time" value="${esc(l.time)}"${l.who === 'c' ? ' disabled' : ''}></label>
+      <span class="num">${i + 1}번째 줄</span>
+      <label class="txt">${l.who === 'c' ? '알림 문구' : '대사'}<textarea data-f="text" rows="2">${esc(l.text)}</textarea></label>
+      <div class="acts">
+        ${l.who === 'c' ? '' : '<button type="button" class="btn" data-a="noise">잡음 넣기</button>'}
+        <button type="button" class="btn" data-a="up"${i === 0 ? ' disabled' : ''}>위로</button>
+        <button type="button" class="btn" data-a="down"${i === S.lines.length - 1 ? ' disabled' : ''}>아래로</button>
+        <button type="button" class="btn" data-a="dup">복제</button>
+        <button type="button" class="btn" data-a="del">지우기</button>
+      </div>
+    </li>`).join('');
+}
+function all() { fillFields(); drawLines(); preview(false); tools(); }
+
+let pend = null;
+function soon() { clearTimeout(pend); pend = setTimeout(() => preview(false), 120); }
+
+$('form').addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.k) {
+    const k = t.dataset.k;
+    if (k === 'names') S.names = t.checked;
+    else if (k === 'mode') S.mode = t.value;
+    else if (k === 'gap' || k === 'recv') { if (t.value !== '' && isFinite(t.value)) S[k] = Number(t.value); }
+    else S[k] = t.value;
+    if (k === 'left' || k === 'right') document.querySelectorAll('select[data-f=who]').forEach((sel) => { [...sel.options].forEach((op) => { op.textContent = whoLabel(op.value); }); });
+  } else if (t.dataset.f) {
+    const li = t.closest('.ln'); const i = Number(li.dataset.i);
+    S.lines[i][t.dataset.f] = t.value;
+    if (t.dataset.f === 'who') { commit(); const f = document.activeElement === t; drawLines(); if (f) { const n = document.querySelector(`.ln[data-i="${i}"] select`); if (n) n.focus(); } }
+  }
+  soon(); store();
+});
+$('form').addEventListener('change', commit);
+$('form').addEventListener('submit', (e) => e.preventDefault());
+$('lines').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const li = b.closest('.ln'); const i = Number(li.dataset.i); const a = b.dataset.a;
+  let focus = null;
+  if (a === 'noise') {
+    const ta = li.querySelector('textarea');
+    const st = ta.selectionStart ?? ta.value.length, en = ta.selectionEnd ?? st;
+    const ins = '(치칙…)';
+    S.lines[i].text = ta.value.slice(0, st) + ins + ta.value.slice(en);
+    ta.value = S.lines[i].text; ta.focus(); ta.setSelectionRange(st + ins.length, st + ins.length);
+    commit(); preview(false); return;
+  }
+  if (a === 'up' && i > 0) { [S.lines[i - 1], S.lines[i]] = [S.lines[i], S.lines[i - 1]]; focus = [i - 1, 'up']; }
+  if (a === 'down' && i < S.lines.length - 1) { [S.lines[i + 1], S.lines[i]] = [S.lines[i], S.lines[i + 1]]; focus = [i + 1, 'down']; }
+  if (a === 'dup') { S.lines.splice(i + 1, 0, clone(S.lines[i])); focus = [i + 1, 'dup']; }
+  if (a === 'del') { S.lines.splice(i, 1); say((i + 1) + '번째 줄을 지웠어요.', true); focus = [Math.min(i, S.lines.length - 1), 'del']; }
+  commit(); drawLines(); preview(false);
+  if (focus && focus[0] >= 0) { const n = document.querySelector(`.ln[data-i="${focus[0]}"] [data-a="${focus[1]}"]:not(:disabled)`) || document.querySelector(`.ln[data-i="${focus[0]}"] textarea`); if (n) n.focus(); }
+  else $('add').focus();
+});
+$('add').addEventListener('click', () => {
+  const last = S.lines[S.lines.length - 1];
+  S.lines.push({ who: last && last.who !== 'c' ? (last.who === 'l' ? 'r' : 'l') : 'l', time: last ? last.time : '', text: '' });
+  commit(); drawLines(); preview(false);
+  const ta = document.querySelector(`.ln[data-i="${S.lines.length - 1}"] textarea`); if (ta) ta.focus();
+});
+$('swap').addEventListener('click', () => {
+  [S.left, S.right] = [S.right, S.left];
+  S.lines.forEach((l) => { if (l.who === 'l') l.who = 'r'; else if (l.who === 'r') l.who = 'l'; });
+  commit(); all(); say('왼쪽과 오른쪽 화자를 바꿨어요.', true);
+});
+$('sayundo').addEventListener('click', () => { $('undo').click(); });
+$('undo').addEventListener('click', () => { if (!past.length) return; future.push(lastSnap); lastSnap = past.pop(); S = JSON.parse(lastSnap); store(); all(); say('되돌렸어요.'); });
+$('redo').addEventListener('click', () => { if (!future.length) return; past.push(lastSnap); lastSnap = future.pop(); S = JSON.parse(lastSnap); store(); all(); say('다시 했어요.'); });
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+  if (e.target.matches('input[type=text],textarea')) return;
+  e.preventDefault(); (e.shiftKey ? $('redo') : $('undo')).click();
+});
+$('reset').addEventListener('click', () => {
+  S = clone(SAMPLE); commit(); all(); say('예시로 되돌렸어요.', true);
+});
+$('play').addEventListener('click', () => { preview(true); say(S.mode === 'timer' ? '저절로 하나씩 뜨는 모습이에요.' : '미리보기 칸을 스크롤하면 하나씩 떠요.'); });
+$('all').addEventListener('click', () => { if (ctl) ctl.skip(); });
+
+function buildHTML() {
+  const data = JSON.stringify(S, null, 1).replace(/</g, '\\u003c');
+  const title = esc(S.title || '감청 기록');
+  return '<!DOCTYPE html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + title + '</title>\n' +
+    '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Atkinson+Hyperlegible+Mono:wght@400;700&amp;display=swap">\n' +
+    '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">\n' +
+    '<style>' + PAGE_CSS + LOG_CSS + '</style>\n</head>\n<body>\n<main class="wrap"><div id="log"></div></main>\n' +
+    '<button type="button" class="skip" id="skip">전부 보기</button>\n' +
+    '<script type="application/json" id="log-data">' + data + '<\/script>\n' +
+    '<script>\n{\nconst mountLog = ' + mountLog.toString() + ';\n' +
+    'const D = JSON.parse(document.getElementById("log-data").textContent);\n' +
+    'const skip = document.getElementById("skip");\n' +
+    'const c = mountLog(document.getElementById("log"), D, { play: true });\n' +
+    'const hide = () => { skip.hidden = true; };\n' +
+    'if (c.done) hide(); else c.onDone = hide;\n' +
+    'skip.addEventListener("click", () => c.skip());\n}\n<\/script>\n</body>\n</html>\n';
+}
+function fileName() { return ((S.file || S.title || '감청기록').replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || '감청기록') + '.html'; }
+
+let dl = null;
+const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+if (inClaude) window.claude.use('downloads').then((n) => { dl = n; }).catch(() => {});
+$('save').addEventListener('click', () => {
+  const html = buildHTML(), name = fileName();
+  if (dl) {
+    dl.save({ filename: name, data: html }).then(() => say(name + ' 파일을 내려받았어요.')).catch((e) => {
+      say(e && e.code === 'declined' ? '내려받기를 취소했어요.' : '이 화면에서는 내려받지 못했어요. HTML 복사를 써 주세요.');
+    });
+    return;
+  }
+  if (inClaude) { say('이 화면에서는 내려받기가 막혀 있어요. HTML 복사를 쓰거나, 편집기 파일을 내 컴퓨터에서 열어 주세요.'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  say(name + ' 파일을 내려받았어요.');
+});
+$('copy').addEventListener('click', () => {
+  const html = buildHTML();
+  const fallback = () => { $('copytext').value = html; $('copybox').classList.add('on'); $('copytext').focus(); $('copytext').select(); say('아래 칸의 글을 복사해 주세요.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(html).then(() => { $('copybox').classList.remove('on'); say('완성본 HTML을 복사했어요. 메모장에 붙여 넣고 .html로 저장하면 돼요.'); }).catch(fallback);
+  } else fallback();
+});
+$('open').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', () => {
+  const f = $('file').files[0]; if (!f) return;
+  f.text().then((txt) => {
+    let d = null;
+    try {
+      if (/\.json$/i.test(f.name)) d = JSON.parse(txt);
+      else { const node = new DOMParser().parseFromString(txt, 'text/html').getElementById('log-data'); if (node) d = JSON.parse(node.textContent); }
+    } catch (e) { d = null; }
+    if (!d || !Array.isArray(d.lines)) { say('이 파일에서는 감청 기록을 찾지 못했어요. 이 편집기로 내려받은 완성본을 골라 주세요.'); return; }
+    S = clean(d); commit(); all(); say(f.name + '을 불러왔어요.');
+  }).catch(() => say('파일을 읽지 못했어요.')).finally(() => { $('file').value = ''; });
+});
+
+// 좁은 화면: 편집 / 미리보기 탭
+const narrow = window.matchMedia ? matchMedia('(max-width: 980px)') : { matches: false };
+function setTab(t, focusTab) {
+  const was = $('ed').dataset.tab;
+  $('ed').dataset.tab = t;
+  [['edit', 'tab-edit'], ['view', 'tab-view']].forEach(([k, id]) => {
+    const b = $(id); const on = k === t;
+    b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+  });
+  if (focusTab) $(t === 'edit' ? 'tab-edit' : 'tab-view').focus();
+  if (was !== t && narrow.matches) {
+    const tabs = document.querySelector('.tabs');
+    const y = $('ed').getBoundingClientRect().top + scrollY - tabs.offsetHeight;
+    if (scrollY > y) scrollTo(0, Math.max(0, y));
+  }
+}
+$('tab-edit').addEventListener('click', () => setTab('edit'));
+$('tab-view').addEventListener('click', () => setTab('view'));
+document.querySelector('.tabs').addEventListener('keydown', (e) => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  e.preventDefault();
+  const cur = $('ed').dataset.tab;
+  const t = e.key === 'Home' ? 'edit' : e.key === 'End' ? 'view' : cur === 'edit' ? 'view' : 'edit';
+  setTab(t, true);
+});
+
+all();
+}
+</script>
+</body>
+</html>

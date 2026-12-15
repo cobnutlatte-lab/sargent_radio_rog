@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>감청 기록</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Atkinson+Hyperlegible+Mono:wght@400;700&amp;display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0b0c;color:#f2f2ee;font:17px/1.6 "Atkinson Hyperlegible Next","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:46rem;margin:0 auto;padding:clamp(1.5rem,6vw,4rem) 1rem 7rem}
+.skip{position:fixed;right:1rem;bottom:1rem;min-height:44px;padding:.45rem 1.1rem;background:#0b0b0c;color:#f2f2ee;border:2px solid #f2f2ee;font:inherit;font-weight:700;cursor:pointer}
+.skip:hover{background:#f2f2ee;color:#000}
+.skip[hidden]{display:none}
+:focus-visible{outline:3px solid #f2f2ee;outline-offset:2px}
+
+.rl{--rb:#2a2a2d;--rink:#f2f2ee;--rdim:#a3a39c;--rred:#ff3b2f;max-width:44rem;margin:0 auto;color:var(--rink);font-family:"Atkinson Hyperlegible Next","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.rl-head{display:grid;gap:.5rem;margin-bottom:1.75rem;padding-bottom:1.25rem;border-bottom:2px solid #3a3a3a}
+.rl-stamp{justify-self:end;margin:0;padding:.3rem .8rem;border:4px double var(--rred);color:var(--rred);font-family:"Atkinson Hyperlegible Mono","Pretendard Variable",Pretendard,monospace;font-weight:700;font-size:.95rem;rotate:-3deg}
+.rl-title{margin:0;font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:clamp(1.8rem,5vw,2.6rem);font-weight:900;line-height:1.1}
+.rl-note{margin:0;color:var(--rdim)}
+.rl-list{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.rl-msg{display:grid;grid-template-columns:2.6rem minmax(0,1fr);grid-template-areas:"av body";column-gap:.7rem;align-items:end}
+.rl-r{grid-template-columns:minmax(0,1fr) 2.6rem;grid-template-areas:"body av"}
+.rl-av{grid-area:av;width:2.6rem;height:2.6rem}
+.rl-av svg{display:block;width:100%;height:100%}
+.rl-body{grid-area:body;position:relative;display:grid;gap:.25rem;justify-items:start}
+.rl-r .rl-body{justify-items:end}
+.rl-name{margin:.7rem 0 0;font-size:.88rem;font-weight:700;color:var(--rdim)}
+.rl-row{display:flex;align-items:flex-end;gap:.5rem;max-width:min(30rem,100%)}
+.rl-r .rl-row{flex-direction:row-reverse}
+.rl-bub{margin:0;padding:.6rem .95rem;background:var(--rb);border:1px solid #4a4a4e;border-radius:1.1rem 1.1rem 1.1rem .3rem;font-size:1.05rem;line-height:1.55;white-space:pre-wrap}
+.rl-r .rl-bub{background:#ecece6;border-color:#ecece6;color:#111;border-radius:1.1rem 1.1rem .3rem 1.1rem}
+.rl-time{flex:none;font-family:"Atkinson Hyperlegible Mono","Pretendard Variable",Pretendard,monospace;font-size:.8rem;color:var(--rdim);white-space:nowrap}
+.st{display:inline-block;color:var(--rdim)}
+.rl-r .st{color:#5b5b56}
+.rl-c{grid-template-columns:minmax(0,1fr);grid-template-areas:"body"}
+.rl-c .rl-body{justify-items:center}
+.rl-sys{margin:.8rem 0;padding:.2rem .9rem;border:1px dashed #6a6a6a;color:var(--rdim);font-size:.9rem;text-align:center}
+.rl-end{display:flex;align-items:center;gap:1rem;margin:2.25rem 0 0;color:var(--rred);font-family:"Atkinson Hyperlegible Mono","Pretendard Variable",Pretendard,monospace;font-weight:700}
+.rl-end::before,.rl-end::after{content:"";flex:1;border-top:2px solid currentColor}
+.rl-sig{position:absolute;left:0;bottom:0;display:none;align-items:flex-end;gap:4px;height:1.6rem;padding:.4rem .8rem;border:1px dashed #6a6a6a;border-radius:1rem}
+.rl-r .rl-sig{left:auto;right:0}
+.rl-sig i{display:block;width:4px;height:100%;background:var(--rdim);transform:scaleY(.3);transform-origin:50% 100%;animation:rl-bar .5s ease-in-out infinite alternate}
+.rl-sig i:nth-child(2){animation-delay:-.2s}.rl-sig i:nth-child(3){animation-delay:-.35s}.rl-sig i:nth-child(4){animation-delay:-.1s}
+.rl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rl-play .rl-msg,.rl-play .rl-end{opacity:0;translate:0 .6rem}
+.rl-play .rl-recv,.rl-play .rl-on{opacity:1;translate:0 0;transition:opacity .3s,translate .45s cubic-bezier(.2,.7,.2,1)}
+.rl-recv .rl-row{visibility:hidden}
+.rl-recv .rl-sig{display:flex}
+.rl-play .rl-on .st{animation:rl-st 1s linear both}
+@keyframes rl-bar{to{transform:scaleY(1)}}
+@keyframes rl-st{0%{opacity:1;color:var(--rink)}10%{opacity:.15;translate:2px 0}22%{opacity:1;translate:-2px 0}34%{opacity:.25;translate:1px 0}48%{opacity:1;translate:0 0}62%{opacity:.4}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.rl-play .rl-msg,.rl-play .rl-end{opacity:1;translate:0 0}.rl *{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap"><div id="log"></div></main>
+<button type="button" class="skip" id="skip">전부 보기</button>
+<script type="application/json" id="log-data">{
+ "title": "감청 기록",
+ "stamp": "2026년 10월 19일 18시 23분",
+ "note": "판독되지 않은 구간은 괄호로 남김.",
+ "left": "P",
+ "right": "이사",
+ "names": true,
+ "mode": "scroll",
+ "gap": 1.4,
+ "recv": 0.6,
+ "end": "통신 끊김",
+ "file": "감청기록",
+ "lines": [
+  {
+   "who": "l",
+   "time": "오후 7:23",
+   "text": "(치칙… 칫… 칯…)"
+  },
+  {
+   "who": "l",
+   "time": "오후 7:26",
+   "text": "(틋… 치지직…)"
+  },
+  {
+   "who": "l",
+   "time": "오후 7:29",
+   "text": "(칙…)…이까!(직…)"
+  },
+  {
+   "who": "l",
+   "time": "오후 7:33",
+   "text": "(틋…….) …야! (치칙…)"
+  },
+  {
+   "who": "l",
+   "time": "오후 7:36",
+   "text": "(치칙…)"
+  },
+  {
+   "who": "l",
+   "time": "오후 7:39",
+   "text": "(칫…) …도 조심하라고 알겠…!!(치직…!)"
+  },
+  {
+   "who": "l",
+   "time": "오후 7:41",
+   "text": "무전 무시하…! (틋… 치직…!)"
+  }
+ ]
+}</script>
+<script>
+{
+const mountLog = function mountLog(root, D, o) {
+  o = o || {};
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const AV = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#3a3a3d"/><circle cx="20" cy="15.5" r="7" fill="#85857f"/><path d="M7 35c2.6-7.6 8-10.8 13-10.8s10.4 3.2 13 10.8" fill="#85857f"/></svg>';
+  if (root._rlStop) root._rlStop();
+  root.textContent = '';
+  root.className = 'rl';
+  const head = el('header', 'rl-head');
+  if (D.stamp) head.append(el('p', 'rl-stamp', D.stamp));
+  head.append(el('h1', 'rl-title', D.title || '감청 기록'));
+  if (D.note) head.append(el('p', 'rl-note', D.note));
+  root.append(head);
+  const list = el('ol', 'rl-list');
+  const names = { l: D.left || '', r: D.right || '' };
+  const items = [];
+  let prev = null;
+  (D.lines || []).forEach((L) => {
+    const who = L.who === 'r' || L.who === 'c' ? L.who : 'l';
+    const li = el('li', 'rl-msg rl-' + who);
+    const body = el('div', 'rl-body');
+    if (who === 'c') {
+      body.append(el('p', 'rl-sys', L.text || ''));
+    } else {
+      const first = prev !== who;
+      const av = el('div', 'rl-av');
+      if (first) av.innerHTML = AV;
+      li.append(av);
+      const nm = el('p', first && D.names ? 'rl-name' : 'rl-sr', names[who]);
+      if (names[who]) body.append(nm);
+      const row = el('div', 'rl-row');
+      const bub = el('p', 'rl-bub');
+      String(L.text || '').split(/(\([^)]*\)|（[^）]*）)/).forEach((part, i) => {
+        if (!part) return;
+        if (i % 2) { const s = el('span', 'st', part); s.title = '잡음'; bub.append(s); }
+        else bub.append(document.createTextNode(part));
+      });
+      row.append(bub);
+      if (L.time) row.append(el('span', 'rl-time', L.time));
+      body.append(row);
+      const sig = el('span', 'rl-sig');
+      sig.setAttribute('aria-hidden', 'true');
+      sig.innerHTML = '<i></i><i></i><i></i><i></i>';
+      body.append(sig);
+    }
+    li.append(body);
+    list.append(li);
+    items.push(li);
+    prev = who;
+  });
+  root.append(list);
+  if (D.end) { const end = el('p', 'rl-end', D.end); root.append(end); items.push(end); }
+
+  const still = !o.play || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const ctl = { done: false, onDone: null, skip() { finish(); } };
+  let stopped = false, next = 0, target = -1, running = false, io = null, timer = null;
+  const wait = (ms) => new Promise((res) => { timer = setTimeout(res, ms); });
+  function finish() {
+    stopped = true; clearTimeout(timer); if (io) io.disconnect();
+    items.forEach((it) => { it.classList.remove('rl-recv'); it.classList.add('rl-on'); });
+    if (!ctl.done) { ctl.done = true; if (ctl.onDone) ctl.onDone(); }
+  }
+  root._rlStop = () => { stopped = true; clearTimeout(timer); if (io) io.disconnect(); };
+  if (still) { finish(); return ctl; }
+  root.classList.add('rl-play');
+  const recv = Math.max(0, Number(D.recv) || 0) * 1000;
+  const gap = D.mode === 'timer' ? Math.max(.3, Number(D.gap) || 1.2) * 1000 : 260;
+  async function run() {
+    if (running) return; running = true;
+    while (!stopped && next <= target && next < items.length) {
+      const it = items[next];
+      if (it.classList.contains('rl-msg') && !it.classList.contains('rl-c') && recv) {
+        it.classList.add('rl-recv'); await wait(recv); if (stopped) break;
+        it.classList.remove('rl-recv');
+      }
+      it.classList.add('rl-on');
+      next++;
+      if (next < items.length) await wait(gap);
+    }
+    running = false;
+    if (!stopped && next >= items.length) finish();
+  }
+  if ('IntersectionObserver' in window) {
+    if (D.mode === 'timer') {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); target = items.length - 1; run(); } });
+      io.observe(list);
+    } else {
+      io = new IntersectionObserver((es) => {
+        es.forEach((e) => { if (e.isIntersecting) { const i = items.indexOf(e.target); if (i > target) target = i; io.unobserve(e.target); } });
+        run();
+      }, { rootMargin: '0px 0px -12% 0px' });
+      items.forEach((it) => io.observe(it));
+    }
+  } else { target = items.length - 1; run(); }
+  return ctl;
+};
+const D = JSON.parse(document.getElementById("log-data").textContent);
+const skip = document.getElementById("skip");
+const c = mountLog(document.getElementById("log"), D, { play: true });
+const hide = () => { skip.hidden = true; };
+if (c.done) hide(); else c.onDone = hide;
+skip.addEventListener("click", () => c.skip());
+}
+</script>
+</body>
+</html>
